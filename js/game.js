@@ -182,6 +182,7 @@
       if (e.code === 'KeyK') { enemies.forEach((en) => { if (!en.dead) { en.hp = 0; killEnemy(en, true); } }); cleanupDead(); } // kill wave
       if (e.code === 'KeyI') { game.invincible = !game.invincible; popup(W / 2, H / 2, game.invincible ? 'INVINCIBLE ON' : 'INVINCIBLE OFF', '#ffd23f'); }
       if (e.code === 'KeyG') upgradeWeapon();
+      if (e.code === 'KeyD') { player.invuln = 0; hitPlayer(); } // take a hit
     }
   });
   window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
@@ -1122,6 +1123,9 @@
   }
 
   /* ================= boot ================= */
+  document.body.classList.toggle('is-touch',
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    (navigator.maxTouchPoints || 0) > 0);
   resize();
   $('title-hiscore').textContent = fmt(game.hi);
   showScreen('title');
@@ -1141,5 +1145,6 @@
     start: startGame,
     killWave: () => { enemies.forEach((e) => { if (!e.dead) { e.hp = 0; killEnemy(e, true); } }); cleanupDead(); },
     setInvincible: (v) => { game.invincible = !!v; },
+    hit: () => { if (player) { player.invuln = 0; hitPlayer(); } },
   };
 })();

@@ -61,9 +61,11 @@ Append `?debug=1` to the URL to enable test keys while playing:
 - `K` — kill the current wave
 - `I` — toggle invincibility
 - `G` — grant a weapon upgrade
+- `D` — take a hit (lose a life)
 
 A `window.__game` hook exposes read-only state (`state`, `score`, `level`,
-`wave`, `lives`, `enemies`) for automated testing.
+`wave`, `lives`, `enemies`) plus `start()`, `killWave()`, `hit()` and
+`setInvincible(v)` for automated testing.
 
 ## Deploy (GitHub Pages)
 

@@ -135,6 +135,10 @@ h2.gold   { color: #ffd23f; text-shadow: 0 0 16px rgba(255, 200, 40, 0.8); }
   line-height: 1.5;
 }
 .mobile-hint { display: none; }
+/* JS adds .is-touch to <body> when coarse pointer or touch points exist —
+   more reliable than the media query alone on hybrid laptops/tablets. */
+body.is-touch .mobile-hint  { display: inline; }
+body.is-touch .desktop-hint { display: none; }
 @media (pointer: coarse) {
   .mobile-hint  { display: inline; }
   .desktop-hint { display: none; }
