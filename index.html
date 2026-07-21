@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070b1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Cosmic Cluck — a browser space shooter inspired by classic chicken-invasion arcade games. Blast waves of intergalactic chickens, dodge eggs, grab power-ups.">
+  <title>Cosmic Cluck 🐔</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐔</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Cosmic Cluck game area"></canvas>
+
+  <!-- In-game touch/UI buttons -->
+  <div id="hud-buttons" class="hidden">
+    <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+    <button id="btn-mute" class="icon-btn" aria-label="Mute">♪</button>
+  </div>
+  <button id="btn-missile" class="hidden" aria-label="Fire missile">
+    <span class="missile-icon">▲</span><span id="missile-count">1</span>
+  </button>
+
+  <!-- Title screen -->
+  <div id="screen-title" class="screen">
+    <div class="panel">
+      <h1 class="game-title"><span class="t1">COSMIC</span> <span class="t2">CLUCK</span></h1>
+      <p class="tagline">The chickens are invading. Dinner is fighting back.</p>
+      <button class="big-btn" id="btn-start">▶ &nbsp;START GAME</button>
+      <p class="hint" id="hint-controls">
+        <span class="desktop-hint">Move: mouse or WASD/arrows &nbsp;·&nbsp; Missile: M or click button &nbsp;·&nbsp; Pause: P</span>
+        <span class="mobile-hint">Drag anywhere to fly — your ship fires automatically.<br>Tap the ▲ button to launch a missile.</span>
+      </p>
+      <p class="hiscore-line">HIGH SCORE: <span id="title-hiscore">0</span></p>
+    </div>
+  </div>
+
+  <!-- Pause screen -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <button class="big-btn" id="btn-resume">▶ &nbsp;RESUME</button>
+      <button class="big-btn secondary" id="btn-quit">↺ &nbsp;RESTART GAME</button>
+    </div>
+  </div>
+
+  <!-- Game over screen -->
+  <div id="screen-gameover" class="screen hidden">
+    <div class="panel">
+      <h2 class="danger">GAME OVER</h2>
+      <p class="tagline">The chickens have won… this time.</p>
+      <p class="score-line">SCORE: <span id="go-score">0</span></p>
+      <p class="hiscore-line">HIGH SCORE: <span id="go-hiscore">0</span></p>
+      <button class="big-btn" id="btn-retry">↺ &nbsp;TRY AGAIN</button>
+    </div>
+  </div>
+
+  <!-- Victory screen -->
+  <div id="screen-victory" class="screen hidden">
+    <div class="panel">
+      <h2 class="gold">GALAXY SAVED!</h2>
+      <p class="tagline">The Mother Hen has been defeated.<br>Humanity eats fried chicken tonight. 🍗</p>
+      <p class="score-line">FINAL SCORE: <span id="v-score">0</span></p>
+      <p class="hiscore-line">HIGH SCORE: <span id="v-hiscore">0</span></p>
+      <button class="big-btn" id="btn-again">▶ &nbsp;PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
