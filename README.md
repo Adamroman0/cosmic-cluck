@@ -16,7 +16,7 @@ weapon upgrades, and take down the Mother Hen.
 - **Mobile-first controls**: drag anywhere to fly (relative touch steering, so
   your finger never covers the ship), autofire, and a dedicated missile button.
 - **Desktop controls**: the ship chases your mouse (or use WASD / arrow keys),
-  `M` fires a missile, `P` / `Esc` pauses.
+  `M` or `Space` fires a missile, `P` / `Esc` pauses (with a Quit-to-title option).
 - **Zero assets, zero dependencies**: all artwork is procedural canvas vector
   art and every sound effect is synthesized with WebAudio at runtime. Nothing
   to download, nothing to license, loads instantly.

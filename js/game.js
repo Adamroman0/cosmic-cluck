@@ -19,6 +19,7 @@
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, U = 1;
 
+  let resizeTimer = 0;
   function resize() {
     const dpr = clamp(window.devicePixelRatio || 1, 1, 2.5);
     W = window.innerWidth;
@@ -27,8 +28,8 @@
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     U = clamp(Math.min(W / 460, H / 760), 0.6, 1.5);
-    Sprites.build(U);
-    makeStars();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { Sprites.build(U); makeStars(); }, 120);
     if (player) {
       player.x = clamp(player.x, 20, W - 20);
       player.y = clamp(player.y, H * 0.3, H - 30);
@@ -175,7 +176,7 @@
   window.addEventListener('keydown', (e) => {
     input.keys[e.code] = true;
     SFX.unlock();
-    if (e.code === 'KeyM') fireMissile();
+    if (e.code === 'KeyM' || e.code === 'Space') fireMissile();
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (DEBUG && game.state === 'playing') {
@@ -190,6 +191,8 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && game.state === 'playing' && !game.paused) togglePause();
   });
+
+  window.addEventListener('pagehide', () => saveHi(game.hi));
 
   /* ================= DOM ================= */
   const $ = (id) => document.getElementById(id);
@@ -217,6 +220,7 @@
   $('btn-again').addEventListener('click', () => { SFX.unlock(); SFX.click(); startGame(); });
   $('btn-resume').addEventListener('click', () => { SFX.click(); togglePause(); });
   $('btn-quit').addEventListener('click', () => { SFX.click(); game.paused = false; startGame(); });
+  $('btn-title').addEventListener('click', () => { SFX.click(); quitToTitle(); });
   $('btn-pause').addEventListener('click', () => { SFX.click(); togglePause(); });
   btnMute.addEventListener('click', () => { SFX.unlock(); SFX.toggleMute(); syncMuteBtn(); });
   btnMissile.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); fireMissile(); });
@@ -233,6 +237,7 @@
     btnMissile.classList.toggle('hidden', !inGame);
     btnMissile.classList.toggle('empty', game.missiles <= 0);
     missileCount.textContent = game.missiles;
+    document.body.classList.toggle('on-title', game.state === 'title');
   }
 
   /* ================= flow ================= */
@@ -266,6 +271,19 @@
     startLevel();
   }
 
+  function quitToTitle() {
+    game.paused = false;
+    game.banner = null;
+    game.shake = 0;
+    enemies.length = bullets.length = eggs.length = drops.length = particles.length = popups.length = 0;
+    player = null;
+    wave = null;
+    saveHi(game.hi);
+    setState('title');
+    $('title-hiscore').textContent = fmt(game.hi);
+    showScreen('title');
+  }
+
   function startLevel() {
     game.waveIdx = 0;
     setState('intro');
@@ -289,7 +307,7 @@
       popup(player.x, player.y - 40 * U, 'EXTRA LIFE!', '#69db7c');
       SFX.extraLife();
     }
-    if (game.score > game.hi) { game.hi = game.score; saveHi(game.hi); }
+    if (game.score > game.hi) game.hi = game.score;
   }
 
   /* ================= waves ================= */
@@ -450,6 +468,7 @@
 
   /* ================= enemies ================= */
   function updateEnemy(e, dt) {
+    if (e.hitT > 0) e.hitT -= dt;
     e.flyIn = Math.min(e.flyIn + dt, e.flyDur);
     const fi = e.flyDur > 0 ? e.flyIn / e.flyDur : 1;
     const ease = 1 - Math.pow(1 - fi, 3);
@@ -530,7 +549,7 @@
         b.attackT = Math.max(0.9, 2.1 / d);
         const spread = b.hp < b.maxHp * 0.5 ? 5 : 3;
         for (let i = 0; i < spread; i++) {
-          const t = spread === 1 ? 0 : i / (spread - 1) - 0.5;
+          const t = i / (spread - 1) - 0.5;
           const aimX = (player.x - b.x) * 0.55 + t * 240 * U;
           dropEgg(b.x + t * 50 * U, b.y + b.r * 0.6, true, aimX * 0.55);
         }
@@ -578,13 +597,13 @@
     addScore(e.score, e.x, e.y);
     if (e.kind === 'asteroid') {
       burst(e.x, e.y, 14, ['#a89a88', '#5d5346', '#c8b8a2'], 3 * U);
-      SFX.rockHit();
-      SFX.explode();
+      if (!byMissile) { SFX.rockHit(); SFX.explode(); }
       return;
     }
     // feathers!
     burst(e.x, e.y, e.kind === 'boss' ? 60 : 16, ['#ffffff', '#f1e9d7', '#ffe066'], (e.kind === 'boss' ? 6 : 3.4) * U);
-    SFX.squawk();
+    if (!byMissile) SFX.squawk(); // the missile SFX already covers a screen wipe
+
     if (e.kind === 'boss') {
       SFX.explode();
       game.shake = 22;
@@ -650,12 +669,14 @@
     // white flash + damage everything on screen
     particles.push({ x: W / 2, y: H / 2, vx: 0, vy: 0, r: Math.max(W, H), life: 0.35, t: 0, color: 'rgba(255,240,200,0.85)', flash: true });
     eggs.length = 0;
+    let survivors = 0;
     for (const e of enemies) {
       const dmg = e.kind === 'boss' ? 60 : 50;
       e.hp -= dmg;
       if (e.hp <= 0) killEnemy(e, true);
-      else { e.hitT = 0.1; SFX.hit(); }
+      else { e.hitT = 0.1; survivors++; }
     }
+    if (survivors) SFX.hit(); // one hit sound, not one per enemy
     cleanupDead();
   }
 
@@ -762,6 +783,7 @@
 
       case 'intro':
         updatePlayer(dt);
+        updateWorld(dt, false); // keep bullets/drops/particles moving
         if (game.stateT > 2.0) startWave();
         return;
 
@@ -783,6 +805,7 @@
       case 'dying':
         updateWorld(dt, false);
         if (game.stateT > 1.6) {
+          saveHi(game.hi);
           setState('gameover');
           $('go-score').textContent = fmt(game.score);
           $('go-hiscore').textContent = fmt(game.hi);
@@ -793,6 +816,7 @@
       case 'victory':
         updateWorld(dt, false);
         if (game.stateT > 1.8 && screens.victory.classList.contains('hidden')) {
+          saveHi(game.hi);
           $('v-score').textContent = fmt(game.score);
           $('v-hiscore').textContent = fmt(game.hi);
           showScreen('victory');
@@ -802,6 +826,7 @@
   }
 
   function updateWorld(dt, live) {
+    const canCollect = game.state !== 'dying' && game.state !== 'victory';
     // bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
@@ -847,6 +872,7 @@
           burst(g.x, g.y, 8, ['#fff9db', '#ffe066'], 2 * U);
           SFX.splat();
           hitPlayer();
+          break; // hitPlayer() may have emptied `eggs`
         }
       }
     }
@@ -859,7 +885,7 @@
       d.x += Math.sin(d.t * 2.5) * 14 * U * dt;
       if (d.y > H + 30) { drops.splice(i, 1); continue; }
       const rr = d.r + player.r + 8 * U;
-      if (live && hyp2(d.x - player.x, d.y - player.y) < rr * rr) {
+      if (canCollect && hyp2(d.x - player.x, d.y - player.y) < rr * rr) {
         drops.splice(i, 1);
         collectDrop(d);
       }
@@ -949,8 +975,7 @@
     for (const e of enemies) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      if (e.hitT && e.hitT > 0) {
-        e.hitT -= 1 / 60;
+      if (e.hitT > 0) {
         ctx.globalAlpha = 0.6;
       }
       if (e.kind === 'chicken') {
@@ -1127,6 +1152,9 @@
     (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
     (navigator.maxTouchPoints || 0) > 0);
   resize();
+  clearTimeout(resizeTimer);
+  Sprites.build(U);
+  makeStars();
   $('title-hiscore').textContent = fmt(game.hi);
   showScreen('title');
   syncHudButtons();
