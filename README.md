@@ -17,6 +17,7 @@ weapon upgrades, and take down the Mother Hen.
   your finger never covers the ship), autofire, and a dedicated missile button.
 - **Desktop controls**: the ship chases your mouse (or use WASD / arrow keys),
   `M` fires a missile, `P` / `Esc` pauses.
+  Tap the ♪ button to mute; the mute preference is saved in localStorage.
 - **Zero assets, zero dependencies**: all artwork is procedural canvas vector
   art and every sound effect is synthesized with WebAudio at runtime. Nothing
   to download, nothing to license, loads instantly.
